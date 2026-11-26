@@ -45,9 +45,6 @@ import {
   Star,
   Layers3,
   FileSignature,
-  BadgeDollarSign,
-  Sparkles,
-  Ticket,
   Bot,
   Inbox,
 } from 'lucide-react';
@@ -168,10 +165,6 @@ const menuItemsSuperAdmin: MenuItem[] = [
   { icon: CreditCard,      label: 'Suscripciones',   path: '/suscripciones-admin', capability: 'suscripciones' },
   { icon: Shield,          label: 'Matriz de Acceso', path: '/matriz-permisos', capability: 'usuarios' },
   { icon: Layers3,         label: 'Catálogo de Menús', path: '/catalogo-modulos', capability: 'suscripciones' },
-  { icon: FileSignature,   label: 'Solicitudes de Firma', path: '/firmas-electronicas', capability: 'firmas' },
-  { icon: BadgeDollarSign,  label: 'Precios de Firma', path: '/firmas-electronicas/precios', capability: 'firmas' },
-  { icon: Sparkles,         label: 'Promociones', path: '/firmas-electronicas/promociones', capability: 'firmas' },
-  { icon: Ticket,           label: 'Cupones', path: '/firmas-electronicas/cupones', capability: 'firmas' },
   { icon: FileSignature,   label: 'Admin Firmador', path: '/firmador-admin', capability: 'firmador' },
   { icon: Bot,              label: 'Leads WhatsApp', path: '/automation/leads', capability: 'automation' },
   { icon: CreditCard,       label: 'Pagos Online', path: '/pagos-online', capability: 'pagos' },
@@ -720,7 +713,7 @@ export default function Layout() {
             <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
               <span>© {new Date().getFullYear()} OF1 Solutions S.A.S.</span>
               <div className="flex flex-wrap gap-4">
-                {productLinksForUser(PRODUCT_TARGET, hasPlatformCapability('empresas')).map((product) => (
+                {productLinksForUser(PRODUCT_TARGET, hasPlatformCapability('empresas'), hasPlatformCapability('firmas')).map((product) => (
                   <a
                     key={product.href}
                     href={product.href}
