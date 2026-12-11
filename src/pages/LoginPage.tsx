@@ -134,9 +134,15 @@ export default function LoginPage() {
           </div>
 
           <div className="space-y-5 border-t border-white/15 pt-8">
-            <LoginBenefit title="Certificados seguros" text="Los archivos se almacenan cifrados y la clave no se guarda." />
-            <LoginBenefit title="Firma electrónica legal" text="Firma documentos PDF con certificados vigentes." />
-            <LoginBenefit title="Validación en tiempo real" text="Genera enlaces QR para verificar documentos firmados." />
+            {isFirmadorMode ? <>
+              <LoginBenefit title="Certificados seguros" text="Los archivos se almacenan cifrados y la clave no se guarda." />
+              <LoginBenefit title="Firma electrónica legal" text="Firma documentos PDF con certificados vigentes." />
+              <LoginBenefit title="Validación en tiempo real" text="Genera enlaces QR para verificar documentos firmados." />
+            </> : <>
+              <LoginBenefit title="Facturación electrónica" text="Emite y consulta tus comprobantes desde el mismo espacio de trabajo." />
+              <LoginBenefit title="Operación conectada" text="Ventas, clientes, productos e inventario comparten la información del negocio." />
+              <LoginBenefit title="Tu empresa, tu acceso" text="Ingresa con el correo de tu cuenta FacturaOF1." />
+            </>}
           </div>
         </aside>
 

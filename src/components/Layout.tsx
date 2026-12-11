@@ -180,6 +180,8 @@ export default function Layout() {
   );
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [favoritePaths, setFavoritePaths] = useState<string[]>([]);
+  const [moduleSearch, setModuleSearch] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const handleLogout = () => {
     logout();
@@ -329,11 +331,13 @@ export default function Layout() {
   const toggleGroup = (label: string) =>
     setOpenGroups((prev) => ({ ...prev, [label]: !prev[label] }));
 
-  const isFirmador = rol === 'FIRMADOR';
   const fullName = `${user?.first_name ?? ''} ${user?.last_name ?? ''}`.trim();
   const displayName = fullName || user?.username || user?.email || 'Usuario';
   const userInitial = displayName.charAt(0).toUpperCase();
-  const searchPlaceholder = isFirmador ? 'Buscar documentos firmados...' : 'Buscar en el sistema...';
+  const searchPlaceholder = 'Ir a un módulo…';
+  const searchMatches = Array.from(new Map(
+    availableItems.map((item) => [item.path, item]),
+  ).values()).filter((item) => item.label.toLocaleLowerCase('es').includes(moduleSearch.trim().toLocaleLowerCase('es'))).slice(0, 7);
 
   const cambiarEmpresaActiva = async (empresaId: number) => {
     if (empresaId === activeEmpresaId) return;
@@ -589,16 +593,40 @@ export default function Layout() {
             <Menu size={22} className="text-gray-600" />
           </button>
           <div className="max-w-xl flex-1">
-            <div className="relative">
+            <div className="relative" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setSearchOpen(false); }}>
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
               <input
                 type="text"
                 name="erp-global-search"
                 autoComplete="off"
                 placeholder={searchPlaceholder}
+                value={moduleSearch}
+                onChange={(event) => { setModuleSearch(event.target.value); setSearchOpen(true); }}
+                onFocus={() => setSearchOpen(true)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') setSearchOpen(false);
+                  if (event.key === 'Enter' && searchMatches[0]) {
+                    navigate(searchMatches[0].path);
+                    setModuleSearch('');
+                    setSearchOpen(false);
+                  }
+                }}
+                role="combobox"
+                aria-expanded={searchOpen}
+                aria-controls="erp-module-search-results"
                 className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm outline-none transition-colors focus:border-blue-600 focus:bg-white focus:ring-4 focus:ring-blue-100"
                 aria-label={searchPlaceholder}
               />
+              {searchOpen && (
+                <div id="erp-module-search-results" role="listbox" className="absolute left-0 right-0 top-full z-50 mt-2 max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10">
+                  <p className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Módulos disponibles</p>
+                  {searchMatches.length ? searchMatches.map((item) => (
+                    <button key={item.path} type="button" role="option" aria-selected={false} onClick={() => { navigate(item.path); setModuleSearch(''); setSearchOpen(false); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-blue-50 hover:text-blue-800">
+                      <item.icon size={17} /><span>{item.label}</span>
+                    </button>
+                  )) : <p className="px-3 py-4 text-sm text-slate-500">No hay módulos con ese nombre.</p>}
+                </div>
+              )}
             </div>
           </div>
           <div className="ml-4 flex items-center gap-2">
