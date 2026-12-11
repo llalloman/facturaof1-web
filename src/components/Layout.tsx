@@ -384,7 +384,7 @@ export default function Layout() {
                   className="h-full w-full object-contain p-1"
                 />
               </div>
-              <button onClick={() => setSidebarOpen(!sidebarOpen)} className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-800 hover:text-white">
+              <button type="button" aria-label="Contraer menú" onClick={() => setSidebarOpen(!sidebarOpen)} className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-800 hover:text-white">
                 <X size={18} />
               </button>
             </div>
@@ -397,7 +397,7 @@ export default function Layout() {
                   className="h-full w-full object-contain p-0.5"
                 />
               </div>
-              <button onClick={() => setSidebarOpen(!sidebarOpen)} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-800 hover:text-white">
+              <button type="button" aria-label="Expandir menú" onClick={() => setSidebarOpen(!sidebarOpen)} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-800 hover:text-white">
                 <Menu size={18} />
               </button>
             </div>
@@ -416,6 +416,8 @@ export default function Layout() {
                 <Link
                   key={item.path}
                   to={item.path}
+                  title={!sidebarOpen ? item.label : undefined}
+                  onClick={() => { if (window.innerWidth < 768) setSidebarOpen(false); }}
                   className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${
                     isActive(item.path)
                       ? 'bg-blue-700 text-white'
@@ -447,6 +449,8 @@ export default function Layout() {
                     {sidebarOpen ? (
                       /* Cabecera del grupo — clickable */
                       <button
+                        type="button"
+                        aria-expanded={!sidebarOpen || isOpen}
                         onClick={() => toggleGroup(group.label)}
                         className={`flex w-full items-center justify-between rounded-lg px-3 py-2 transition-colors ${
                           hasActive ? 'text-blue-300' : 'text-slate-500 hover:text-slate-300'
@@ -499,7 +503,7 @@ export default function Layout() {
                                 href={item.path}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                title={bloqueado ? 'Módulo no incluido en tu plan. Haz clic para ver detalles.' : undefined}
+                                title={!sidebarOpen ? item.label : bloqueado ? 'Módulo no incluido en tu plan. Haz clic para ver detalles.' : undefined}
                                 className={`${itemClassName} flex-1 min-w-0`}
                               >
                                 {itemContent}
@@ -507,7 +511,8 @@ export default function Layout() {
                             ) : (
                               <Link
                                 to={item.path}
-                                title={bloqueado ? 'Módulo no incluido en tu plan. Haz clic para ver detalles.' : undefined}
+                                onClick={() => { if (window.innerWidth < 768) setSidebarOpen(false); }}
+                                title={!sidebarOpen ? item.label : bloqueado ? 'Módulo no incluido en tu plan. Haz clic para ver detalles.' : undefined}
                                 className={`${itemClassName} flex-1 min-w-0`}
                               >
                                 {itemContent}
