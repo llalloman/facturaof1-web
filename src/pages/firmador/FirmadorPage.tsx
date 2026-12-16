@@ -184,6 +184,7 @@ export default function FirmadorPage() {
   const [downloadingDocumentId, setDownloadingDocumentId] = useState<number | null>(null);
   const [keepFile, setKeepFile] = useState(false);
   const [visibleSignature, setVisibleSignature] = useState(false);
+  const [showDate, setShowDate] = useState(true);
   const [signatureType, setSignatureType] = useState<SignatureType>('AVANZADA');
   const [signaturePage, setSignaturePage] = useState(1);
   const [signaturePosition, setSignaturePosition] = useState({ x: 62, y: 6, width: 32, height: 12 });
@@ -458,6 +459,7 @@ export default function FirmadorPage() {
         certificatePassword: cleanCertificatePassword,
         keepFile,
         visibleSignature,
+        showDate,
         signatureType,
         signaturePage,
         signatureX: signaturePosition.x,
@@ -983,6 +985,18 @@ export default function FirmadorPage() {
                     </span>
                   </label>
                 </div>
+
+                {visibleSignature && signatureType !== 'SIMPLE' && (
+                  <label className="mt-3 flex items-center gap-3 rounded-lg border border-slate-200 p-3">
+                    <input
+                      type="checkbox"
+                      checked={showDate}
+                      onChange={(event) => setShowDate(event.target.checked)}
+                      className="h-5 w-5 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
+                    />
+                    <span className="text-sm font-semibold text-slate-700">Mostrar fecha en la firma visible</span>
+                  </label>
+                )}
 
                 {signatureType === 'QR' && (
                   <div className="mt-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800">

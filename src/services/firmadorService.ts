@@ -182,6 +182,7 @@ export interface FirmarPdfPayload {
   certificatePassword: string;
   keepFile: boolean;
   visibleSignature: boolean;
+  showDate?: boolean;
   signatureType?: string;
   signaturePage?: number;
   signatureX?: number;
@@ -312,6 +313,7 @@ export const firmadorService = {
     formData.append('certificate_password', payload.certificatePassword);
     formData.append('keep_file', String(payload.keepFile));
     formData.append('visible_signature', String(payload.visibleSignature));
+    formData.append('show_date', String(payload.showDate ?? true));
     if (payload.signatureType) formData.append('signature_type', payload.signatureType);
     if (payload.signaturePage) formData.append('signature_page', String(payload.signaturePage));
     if (payload.signatureX !== undefined) formData.append('signature_x', String(payload.signatureX));
