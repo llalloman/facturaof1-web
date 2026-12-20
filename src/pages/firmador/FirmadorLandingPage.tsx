@@ -104,7 +104,7 @@ export default function FirmadorLandingPage() {
                 Validar PDF firmado
               </Link>
               <a
-                href="https://facturaof1.of1solutions.com/solicitar-firma-electronica"
+                href="https://app.of1solutions.com/solicitar-firma-electronica"
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-300/30 px-6 py-3.5 text-sm font-bold text-emerald-100 transition hover:bg-emerald-400/10"
               >
                 Solicitar firma electrónica
@@ -200,7 +200,7 @@ export default function FirmadorLandingPage() {
           <div className="flex flex-wrap gap-4">
             <Link to="/terminos-y-condiciones" className="hover:text-white">Términos</Link>
             <Link to="/politica-privacidad" className="hover:text-white">Privacidad</Link>
-            <a href="https://facturaof1.of1solutions.com" className="hover:text-white">FacturaOF1 ERP</a>
+            <a href="https://app.of1solutions.com" className="hover:text-white">FacturaOF1 ERP</a>
           </div>
         </div>
       </footer>

@@ -81,8 +81,8 @@ const sections = [
   {
     title: 'Pagos y devoluciones',
     body: [
-      'El precio final publicado, incluido el IVA aplicable, es el mismo para transferencia, PayPhone y PagoPlux. OF1 Solutions S.A.S. no añade un recargo por elegir tarjeta ni por usar una pasarela. El importe exacto se muestra antes de confirmar el pago y puede variar por vigencia, plan, promocion o cupon aplicable.',
-      'PayPhone y PagoPlux procesan los pagos con tarjeta. Sus comisiones comerciales se liquidan entre el proveedor de pagos y OF1 Solutions S.A.S.; no se cobran como un concepto adicional al cliente. OF1 Solutions S.A.S. no solicita ni almacena los datos completos de la tarjeta.',
+      'El precio de catálogo, incluido el IVA aplicable, es el precio base para transferencia. Cuando se elige PayPhone o PagoPlux, el checkout muestra por separado el cargo de procesamiento, su IVA y el total antes de confirmar el pago. La cotización depende de la pasarela, vigencia, plan, promoción o cupón aplicable.',
+      'PayPhone y PagoPlux procesan los pagos con tarjeta. El cargo de procesamiento mostrado al elegir una pasarela se suma al precio base. OF1 Solutions S.A.S. no solicita ni almacena los datos completos de la tarjeta.',
       'Una solicitud o plan de pago se gestiona o activa una vez confirmado el cobro por la pasarela o verificada la transferencia. Una pantalla de pago pendiente o una captura no equivale a confirmacion.',
       'Las solicitudes de devolucion y los contracargos se revisan de acuerdo con el estado del servicio, las reglas del proveedor de pago y los derechos irrenunciables del consumidor previstos en la ley ecuatoriana. Para solicitar una revision, escribe a info@of1solutions.com e indica la referencia del pago.',
     ],
@@ -90,7 +90,7 @@ const sections = [
   {
     title: 'Planes de FacturaOF1',
     body: [
-      'Los planes de FacturaOF1 habilitan funciones y limites segun la descripcion y vigencia mostradas antes de la compra. El precio indicado es el total final incluido el IVA aplicable y no cambia por pagar mediante PayPhone, PagoPlux o transferencia.',
+      'Los planes de FacturaOF1 habilitan funciones y limites segun la descripcion y vigencia mostradas antes de la compra. El precio del plan incluye el IVA aplicable; el total de pago con tarjeta incluye además el cargo de procesamiento y su IVA mostrados antes de confirmar.',
       'La compra o renovacion de un plan requiere un pago confirmado. Actualmente no se realizan renovaciones automaticas con cargo a tarjeta; el cliente debe iniciar cada nuevo pago. Al vencer el periodo contratado pueden aplicarse los limites del plan disponible en ese momento.',
     ],
   },
@@ -125,7 +125,7 @@ const sections = [
 
 export default function TerminosPage() {
   return (
-    <LegalShell version="terminos-2026-12-20">
+    <LegalShell version="terminos-2026-12-20b">
       <p className="text-sm leading-7 text-slate-600">
         Estos Terminos y Condiciones regulan la solicitud, revision y gestion de firma electronica realizada por medio
         de FacturaOF1, el uso del firmador PDF, la contratacion de planes y los servicios relacionados ofrecidos por OF1 Solutions S.A.S.

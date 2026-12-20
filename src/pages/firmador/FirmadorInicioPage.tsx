@@ -46,7 +46,7 @@ export default function FirmadorInicioPage() {
               tone="emerald"
             />
             <MenuAction
-              to="https://facturaof1.of1solutions.com"
+              to="https://app.of1solutions.com"
               icon={Building2}
               title="Ingresar al ERP"
               description="Abre FacturaOF1 para facturación, inventario y ventas."

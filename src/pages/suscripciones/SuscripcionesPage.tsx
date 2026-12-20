@@ -122,8 +122,8 @@ export const PLAN_UI_DATA: Record<string, PlanUIData> = {
   BASICO: {
     tagline: 'Ideal para emprendedores y autonomos',
     shortDescription: 'Factura electronicamente y lleva tu inventario sin complicaciones.',
-    precioMensual: 13.60,
-    precioAnual: 136.10,
+    precioMensual: 12.99,
+    precioAnual: 129.99,
     moneda: 'USD',
     featured: false,
     features: [
@@ -148,8 +148,8 @@ export const PLAN_UI_DATA: Record<string, PlanUIData> = {
   PROFESIONAL: {
     tagline: 'El favorito de las PyMEs ecuatorianas',
     shortDescription: 'Facturacion, POS e inventario avanzado para negocios en crecimiento.',
-    precioMensual: 26.17,
-    precioAnual: 261.73,
+    precioMensual: 24.99,
+    precioAnual: 249.99,
     moneda: 'USD',
     featured: true,
     badgeLabel: 'Mas Popular',
@@ -175,8 +175,8 @@ export const PLAN_UI_DATA: Record<string, PlanUIData> = {
   EMPRESARIAL: {
     tagline: 'Para empresas con operaciones exigentes',
     shortDescription: 'Potencia maxima con API, multi-empresa y soporte dedicado.',
-    precioMensual: 52.34,
-    precioAnual: 523.47,
+    precioMensual: 49.99,
+    precioAnual: 499.99,
     moneda: 'USD',
     featured: false,
     features: [
@@ -678,6 +678,11 @@ export default function SuscripcionesPage() {
     .filter((p): p is PlanSuscripcion => p !== null);
 
   const [planAElegir, setPlanAElegir] = useState<PlanSuscripcion | null>(null);
+  const { data: cotizacion, isLoading: cotizacionCargando, isError: cotizacionError } = useQuery({
+    queryKey: ['cotizacion-pago-plan', planAElegir?.id],
+    queryFn: () => suscripcionesService.getCotizacionPagoPlan(planAElegir!.id),
+    enabled: Boolean(planAElegir && Number(planAElegir.precio) > 0),
+  });
   const [pagoEnCurso, setPagoEnCurso] = useState<IntentoPagoPlanResponse | null>(null);
   const [estadoPago, setEstadoPago] = useState('PENDIENTE');
   const [pagoPluxReady, setPagoPluxReady] = useState(false);
@@ -731,7 +736,7 @@ export default function SuscripcionesPage() {
   });
 
   const iniciarPagoMutation = useMutation({
-    mutationFn: ({ planId, proveedor }: { planId: number; proveedor: 'PAYPHONE' | 'PAGOPLUX' }) => suscripcionesService.crearIntentoPagoPlan(planId, proveedor),
+    mutationFn: ({ planId, proveedor, expectedTotal }: { planId: number; proveedor: 'PAYPHONE' | 'PAGOPLUX'; expectedTotal: string }) => suscripcionesService.crearIntentoPagoPlan(planId, proveedor, expectedTotal),
     onSuccess: async (intent) => {
       setPagoPluxReady(false);
       setPagoEnCurso(intent);
@@ -816,12 +821,18 @@ export default function SuscripcionesPage() {
                   / {periodoLabel[planAElegir.periodo] ?? planAElegir.periodo.toLowerCase()}
                 </span>
               </p>
-              <p className="text-blue-600 text-xs mt-1">Total final con IVA incluido.</p>
+              <p className="text-blue-600 text-xs mt-1">Precio base con IVA incluido. El cargo de cada pasarela se muestra abajo.</p>
               <p className="text-blue-500 text-xs mt-1">{planAElegirUI.tagline}</p>
             </div>
             {requierePago && (
               <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
                 <p>Elige cómo pagar con tarjeta: PayPhone o PagoPlux.</p>
+                {cotizacionCargando && <p className="mt-2">Calculando totales...</p>}
+                {cotizacionError && <p className="mt-2 text-red-700">No se pudo calcular el total. Intenta de nuevo.</p>}
+                {cotizacion && <div className="mt-2 space-y-1 font-semibold">
+                  <p>PayPhone: ${Number(cotizacion.payphone.total).toFixed(2)} (cargo ${Number(cotizacion.payphone.processing_fee).toFixed(2)} + IVA ${Number(cotizacion.payphone.processing_fee_tax).toFixed(2)})</p>
+                  <p>PagoPlux: ${Number(cotizacion.pagoplux.total).toFixed(2)} (cargo ${Number(cotizacion.pagoplux.processing_fee).toFixed(2)} + IVA ${Number(cotizacion.pagoplux.processing_fee_tax).toFixed(2)})</p>
+                </div>}
                 {pagoEnCurso && <p className="mt-2 font-semibold" role="status">Estado del pago: {estadoPago.toLowerCase()}</p>}
               </div>
             )}
@@ -844,8 +855,8 @@ export default function SuscripcionesPage() {
               )}
               {requierePago && (
                 <div className="flex flex-1 gap-2">
-                  <button type="button" onClick={() => iniciarPagoMutation.mutate({planId: planAElegir.id, proveedor: 'PAYPHONE'})} disabled={iniciarPagoMutation.isPending} className="flex-1 rounded-xl bg-blue-600 py-3 font-black text-white disabled:opacity-50">Pagar con PayPhone</button>
-                  <button type="button" onClick={() => iniciarPagoMutation.mutate({planId: planAElegir.id, proveedor: 'PAGOPLUX'})} disabled={iniciarPagoMutation.isPending} className="flex-1 rounded-xl bg-indigo-600 py-3 font-black text-white disabled:opacity-50">Pagar con PagoPlux</button>
+                  <button type="button" onClick={() => cotizacion && iniciarPagoMutation.mutate({planId: planAElegir.id, proveedor: 'PAYPHONE', expectedTotal: cotizacion.payphone.total})} disabled={iniciarPagoMutation.isPending || !cotizacion} className="flex-1 rounded-xl bg-blue-600 py-3 font-black text-white disabled:opacity-50">Pagar con PayPhone</button>
+                  <button type="button" onClick={() => cotizacion && iniciarPagoMutation.mutate({planId: planAElegir.id, proveedor: 'PAGOPLUX', expectedTotal: cotizacion.pagoplux.total})} disabled={iniciarPagoMutation.isPending || !cotizacion} className="flex-1 rounded-xl bg-indigo-600 py-3 font-black text-white disabled:opacity-50">Pagar con PagoPlux</button>
                 </div>
               )}
             </div>

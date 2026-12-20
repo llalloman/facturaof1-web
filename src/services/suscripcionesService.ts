@@ -47,16 +47,30 @@ export interface IntentoPagoPlanResponse {
   id: string;
   estado: 'PENDIENTE' | 'APROBADO' | 'RECHAZADO';
   monto: string;
+  precio_base: string;
+  processing_fee: string;
+  processing_fee_tax: string;
   moneda: 'USD';
   pagoplux?: { remail: string; rename: string; environment: 'sandbox' | 'prod' };
   proveedor: 'PAGOPLUX' | 'PAYPHONE';
   payphone?: Record<string, unknown>;
 }
 
+export interface CotizacionPagoPlan {
+  precio_base: string;
+  payphone: { processing_fee: string; processing_fee_tax: string; total: string };
+  pagoplux: { processing_fee: string; processing_fee_tax: string; total: string };
+}
+
 export const suscripcionesService = {
   getPlanes: async (): Promise<PlanSuscripcion[]> => {
     const { data } = await apiClient.get('/suscripciones/planes/');
     return Array.isArray(data) ? data : (data.results ?? []);
+  },
+
+  getCotizacionPagoPlan: async (id: number): Promise<CotizacionPagoPlan> => {
+    const { data } = await apiClient.get(`/suscripciones/planes/${id}/cotizacion-pago/`);
+    return data;
   },
 
   getTodosPlanes: async (): Promise<PlanSuscripcion[]> => {
@@ -88,8 +102,8 @@ export const suscripcionesService = {
     return data;
   },
 
-  crearIntentoPagoPlan: async (plan_id: number, proveedor: 'PAGOPLUX' | 'PAYPHONE'): Promise<IntentoPagoPlanResponse> => {
-    const { data } = await apiClient.post('/suscripciones/suscripciones/intentos-pago/', { plan_id, proveedor });
+  crearIntentoPagoPlan: async (plan_id: number, proveedor: 'PAGOPLUX' | 'PAYPHONE', expected_total: string): Promise<IntentoPagoPlanResponse> => {
+    const { data } = await apiClient.post('/suscripciones/suscripciones/intentos-pago/', { plan_id, proveedor, expected_total });
     return data;
   },
 
