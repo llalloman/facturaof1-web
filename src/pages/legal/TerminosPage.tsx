@@ -8,6 +8,7 @@ const sections = [
     body: [
       'OF1 Solutions S.A.S. facilita la recepcion, revision y gestion de solicitudes de firma electronica para personas naturales, miembros de empresa y representantes legales.',
       'OF1 Solutions S.A.S. tambien ofrece un firmador PDF que permite cargar certificados digitales, firmar documentos, conservar documentos firmados cuando el usuario lo solicita y generar enlaces o codigos QR de validacion.',
+      'FacturaOF1 tambien ofrece herramientas para facturacion electronica, inventarios, consulta de documentos y preparacion de informacion tributaria, de acuerdo con las funciones del plan contratado.',
       'La emision final de certificados puede realizarse mediante proveedores autorizados, como Uanataca u otros prestadores relacionados con certificados electronicos.',
     ],
   },
@@ -31,6 +32,13 @@ const sections = [
       'El usuario declara que la informacion ingresada es veraz, completa, actualizada y que cuenta con autorizacion para actuar en nombre propio o de la empresa indicada.',
       'El usuario es responsable por errores, omisiones, documentos falsos, informacion desactualizada o uso indebido del certificado emitido o cargado.',
       'En el firmador PDF, el usuario es responsable de la custodia legal de su certificado, de la confidencialidad de la contraseña del certificado, de la licitud de los documentos que carga y de la ubicación o visibilidad de la firma insertada.',
+    ],
+  },
+  {
+    title: 'Facturacion, inventarios e informacion tributaria',
+    body: [
+      'El cliente debe mantener correctos y actualizados sus datos fiscales, establecimientos, autorizaciones, catalogos, existencias y documentos de respaldo. Debe revisar los comprobantes y declaraciones antes de enviarlos o presentarlos ante el SRI.',
+      'Las consultas, importaciones y calculos de la plataforma dependen de la calidad de los datos recibidos y de la disponibilidad de servicios externos. La informacion mostrada sirve de apoyo operativo y no sustituye la revision de un profesional responsable cuando corresponda.',
     ],
   },
   {
@@ -73,8 +81,17 @@ const sections = [
   {
     title: 'Pagos y devoluciones',
     body: [
-      'El tramite continua una vez confirmado el pago por los canales habilitados. Los valores pueden variar segun vigencia, promociones, cupones, plan contratado o limites adicionales del servicio.',
-      'Las devoluciones se evaluaran caso por caso. No aplican devoluciones cuando el certificado ya fue emitido, cuando el rechazo sea imputable a informacion falsa o incompleta del solicitante, o cuando el proveedor ya haya ejecutado procesos no reversibles.',
+      'El precio final publicado, incluido el IVA aplicable, es el mismo para transferencia, PayPhone y PagoPlux. OF1 Solutions S.A.S. no añade un recargo por elegir tarjeta ni por usar una pasarela. El importe exacto se muestra antes de confirmar el pago y puede variar por vigencia, plan, promocion o cupon aplicable.',
+      'PayPhone y PagoPlux procesan los pagos con tarjeta. Sus comisiones comerciales se liquidan entre el proveedor de pagos y OF1 Solutions S.A.S.; no se cobran como un concepto adicional al cliente. OF1 Solutions S.A.S. no solicita ni almacena los datos completos de la tarjeta.',
+      'Una solicitud o plan de pago se gestiona o activa una vez confirmado el cobro por la pasarela o verificada la transferencia. Una pantalla de pago pendiente o una captura no equivale a confirmacion.',
+      'Las solicitudes de devolucion y los contracargos se revisan de acuerdo con el estado del servicio, las reglas del proveedor de pago y los derechos irrenunciables del consumidor previstos en la ley ecuatoriana. Para solicitar una revision, escribe a info@of1solutions.com e indica la referencia del pago.',
+    ],
+  },
+  {
+    title: 'Planes de FacturaOF1',
+    body: [
+      'Los planes de FacturaOF1 habilitan funciones y limites segun la descripcion y vigencia mostradas antes de la compra. El precio indicado es el total final incluido el IVA aplicable y no cambia por pagar mediante PayPhone, PagoPlux o transferencia.',
+      'La compra o renovacion de un plan requiere un pago confirmado. Actualmente no se realizan renovaciones automaticas con cargo a tarjeta; el cliente debe iniciar cada nuevo pago. Al vencer el periodo contratado pueden aplicarse los limites del plan disponible en ese momento.',
     ],
   },
   {
@@ -82,7 +99,7 @@ const sections = [
     body: [
       'OF1 Solutions S.A.S. no sera responsable por rechazos derivados de informacion incorrecta, fallas de terceros, indisponibilidad de proveedores, demoras atribuibles al solicitante o decisiones de entidades certificadoras.',
       'En el firmador PDF, OF1 Solutions S.A.S. no sera responsable por documentos cargados por el usuario, perdida de validez por certificado revocado o vencido, uso no autorizado del certificado, seleccion incorrecta de firma visible, imposibilidad de validar servicios de terceros o interpretaciones legales del documento firmado.',
-      'La responsabilidad total, cuando legalmente corresponda, se limitara al valor pagado por la solicitud o servicio especifico.',
+      'Estas condiciones no limitan los derechos ni las responsabilidades que la ley ecuatoriana considere irrenunciables.',
     ],
   },
   {
@@ -108,10 +125,10 @@ const sections = [
 
 export default function TerminosPage() {
   return (
-    <LegalShell version="terminos-2026-08-24">
+    <LegalShell version="terminos-2026-12-20">
       <p className="text-sm leading-7 text-slate-600">
         Estos Terminos y Condiciones regulan la solicitud, revision y gestion de firma electronica realizada por medio
-        de FacturaOF1, el uso del firmador PDF y los servicios relacionados ofrecidos por OF1 Solutions S.A.S.
+        de FacturaOF1, el uso del firmador PDF, la contratacion de planes y los servicios relacionados ofrecidos por OF1 Solutions S.A.S.
       </p>
       <div className="mt-8 space-y-7">
         {sections.map((section, index) => (

@@ -18,7 +18,7 @@ import {
 import { authService } from '../../services/authService';
 import { useAuthStore } from '../../store/authStore';
 
-const firmadorTermsVersion = 'terminos-2026-08-24';
+const firmadorTermsVersion = 'terminos-2026-12-20';
 const firmadorPrivacyVersion = 'privacidad-2026-08-24';
 
 export default function RegistroFirmadorPage() {

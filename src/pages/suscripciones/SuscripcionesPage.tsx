@@ -122,8 +122,8 @@ export const PLAN_UI_DATA: Record<string, PlanUIData> = {
   BASICO: {
     tagline: 'Ideal para emprendedores y autonomos',
     shortDescription: 'Factura electronicamente y lleva tu inventario sin complicaciones.',
-    precioMensual: 12.99,
-    precioAnual: 129.99,
+    precioMensual: 13.60,
+    precioAnual: 136.10,
     moneda: 'USD',
     featured: false,
     features: [
@@ -148,8 +148,8 @@ export const PLAN_UI_DATA: Record<string, PlanUIData> = {
   PROFESIONAL: {
     tagline: 'El favorito de las PyMEs ecuatorianas',
     shortDescription: 'Facturacion, POS e inventario avanzado para negocios en crecimiento.',
-    precioMensual: 24.99,
-    precioAnual: 249.99,
+    precioMensual: 26.17,
+    precioAnual: 261.73,
     moneda: 'USD',
     featured: true,
     badgeLabel: 'Mas Popular',
@@ -175,8 +175,8 @@ export const PLAN_UI_DATA: Record<string, PlanUIData> = {
   EMPRESARIAL: {
     tagline: 'Para empresas con operaciones exigentes',
     shortDescription: 'Potencia maxima con API, multi-empresa y soporte dedicado.',
-    precioMensual: 49.99,
-    precioAnual: 499.99,
+    precioMensual: 52.34,
+    precioAnual: 523.47,
     moneda: 'USD',
     featured: false,
     features: [
