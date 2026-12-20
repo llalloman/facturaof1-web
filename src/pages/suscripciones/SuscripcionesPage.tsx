@@ -17,15 +17,27 @@ declare global { interface Window { PPaymentButtonBox?: new (config: Record<stri
 
 function loadPagoPluxSdk(environment: 'sandbox' | 'prod'): Promise<PagoPluxWindow['Data']> {
   if (pagoPluxLoading) return pagoPluxLoading;
-  pagoPluxLoading = new Promise((resolve, reject) => {
+  const appendScript = (src: string) => new Promise<void>((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = environment === 'prod'
-      ? 'https://paybox.pagoplux.com/paybox/index_angular.js'
-      : 'https://sandbox-paybox.pagoplux.com/paybox/index_angular.js';
+    script.src = src;
     script.async = true;
-    script.onload = () => resolve((window as PagoPluxWindow).Data);
-    script.onerror = () => reject(new Error('No se pudo cargar PagoPlux'));
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error(`No se pudo cargar ${src.includes('jquery') ? 'jQuery' : 'PagoPlux'}`));
     document.head.appendChild(script);
+  });
+  pagoPluxLoading = (async () => {
+    if (!(window as Window & { jQuery?: unknown }).jQuery) {
+      await appendScript('https://code.jquery.com/jquery-3.4.1.min.js');
+    }
+    await appendScript(environment === 'prod'
+      ? 'https://paybox.pagoplux.com/paybox/index_angular.js'
+      : 'https://sandbox-paybox.pagoplux.com/paybox/index_angular.js');
+    const data = (window as PagoPluxWindow).Data;
+    if (!data?.init) throw new Error('PagoPlux no se inicializó');
+    return data;
+  })().catch((error) => {
+    pagoPluxLoading = null;
+    throw error;
   });
   return pagoPluxLoading;
 }
@@ -741,8 +753,9 @@ export default function SuscripcionesPage() {
         return;
       }
       if (!intent.pagoplux) return;
-      const sdk = await loadPagoPluxSdk(intent.pagoplux.environment);
-      sdk?.init({
+      try {
+        const sdk = await loadPagoPluxSdk(intent.pagoplux.environment);
+        sdk?.init({
         PayboxRemail: intent.pagoplux.remail,
         PayboxSendmail: useAuthStore.getState().user?.email || '',
         PayboxRename: intent.pagoplux.rename,
@@ -761,9 +774,14 @@ export default function SuscripcionesPage() {
         onAuthorize: (response: { status?: string }) => {
           if (response?.status === 'succeeded') toast.info('Pago recibido; esperando confirmación segura de PagoPlux.');
         },
-      });
-      window.setTimeout(() => document.getElementById('pay')?.click(), 0);
-      toast.info('Completa el pago seguro de PagoPlux.');
+        });
+        const payButton = document.getElementById('pay');
+        if (!payButton) throw new Error('No se encontró el botón de PagoPlux.');
+        window.setTimeout(() => payButton.click(), 0);
+        toast.info('Completa el pago seguro de PagoPlux.');
+      } catch {
+        toast.error('No se pudo abrir PagoPlux. Intenta nuevamente.');
+      }
     },
     onError: () => toast.error('No se pudo iniciar el pago. El plan actual continúa vigente.'),
   });
