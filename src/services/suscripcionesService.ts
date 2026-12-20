@@ -32,6 +32,27 @@ export interface SeccionModulo {
   activo?: boolean;
 }
 
+export interface PagoSuscripcion {
+  id: number;
+  suscripcion: number;
+  monto: string;
+  tipo: string;
+  estado: 'PENDIENTE' | 'APROBADO' | 'RECHAZADO' | 'REEMBOLSADO';
+  metodo: string;
+  referencia: string;
+  fecha_creacion: string;
+}
+
+export interface IntentoPagoPlanResponse {
+  id: string;
+  estado: 'PENDIENTE' | 'APROBADO' | 'RECHAZADO';
+  monto: string;
+  moneda: 'USD';
+  pagoplux?: { remail: string; rename: string; environment: 'sandbox' | 'prod' };
+  proveedor: 'PAGOPLUX' | 'PAYPHONE';
+  payphone?: Record<string, unknown>;
+}
+
 export const suscripcionesService = {
   getPlanes: async (): Promise<PlanSuscripcion[]> => {
     const { data } = await apiClient.get('/suscripciones/planes/');
@@ -59,6 +80,25 @@ export const suscripcionesService = {
 
   getSuscripcionActiva: async (): Promise<Suscripcion | null> => {
     const { data } = await apiClient.get('/suscripciones/suscripciones/activa/');
+    return data;
+  },
+
+  getMisPagos: async (): Promise<PagoSuscripcion[]> => {
+    const { data } = await apiClient.get('/suscripciones/suscripciones/mis-pagos/');
+    return data;
+  },
+
+  crearIntentoPagoPlan: async (plan_id: number, proveedor: 'PAGOPLUX' | 'PAYPHONE'): Promise<IntentoPagoPlanResponse> => {
+    const { data } = await apiClient.post('/suscripciones/suscripciones/intentos-pago/', { plan_id, proveedor });
+    return data;
+  },
+
+  confirmarPayPhonePlan: async (id: number, clientTransactionId: string): Promise<void> => {
+    await apiClient.post('/suscripciones/payphone/planes/confirmar/', { id, clientTransactionId });
+  },
+
+  getEstadoIntentoPagoPlan: async (id: string): Promise<{ id: string; estado: string; suscripcion_id: number | null }> => {
+    const { data } = await apiClient.get('/suscripciones/suscripciones/intentos-pago/estado/', { params: { id } });
     return data;
   },
 

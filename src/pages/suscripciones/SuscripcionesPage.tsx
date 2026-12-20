@@ -1,16 +1,34 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../../store/authStore';
 import { suscripcionesService } from '../../services/suscripcionesService';
 import type { PlanSuscripcion, Suscripcion } from '../../types';
+import type { IntentoPagoPlanResponse } from '../../services/suscripcionesService';
 import {
   CreditCard, CheckCircle, XCircle, Clock, AlertTriangle,
-  RefreshCw, Star, Sparkles, ToggleLeft, ToggleRight,
-  Zap, Shield, Building2, Gift, TrendingUp,
+  Star, Sparkles, Zap, Shield, Building2, Gift,
 } from 'lucide-react';
 import { toast } from '../../store/toastStore';
-import { confirmDialog } from '../../store/confirmStore';
+
+type PagoPluxWindow = Window & { Data?: { init: (data: Record<string, unknown>) => void } };
+let pagoPluxLoading: Promise<PagoPluxWindow['Data']> | null = null;
+declare global { interface Window { PPaymentButtonBox?: new (config: Record<string, unknown>) => { render: (id: string) => void } } }
+
+function loadPagoPluxSdk(environment: 'sandbox' | 'prod'): Promise<PagoPluxWindow['Data']> {
+  if (pagoPluxLoading) return pagoPluxLoading;
+  pagoPluxLoading = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = environment === 'prod'
+      ? 'https://paybox.pagoplux.com/paybox/index_angular.js'
+      : 'https://sandbox-paybox.pagoplux.com/paybox/index_angular.js';
+    script.async = true;
+    script.onload = () => resolve((window as PagoPluxWindow).Data);
+    script.onerror = () => reject(new Error('No se pudo cargar PagoPlux'));
+    document.head.appendChild(script);
+  });
+  return pagoPluxLoading;
+}
 
 // =============================================================================
 // PLAN_UI_DATA — Fuente de verdad para contenido comercial y precios visuales.
@@ -239,20 +257,7 @@ const tipoColor: Record<string, string> = {
 
 // --- Tarjeta de estado actual -------------------------------------------------
 function TarjetaEstado({ suscripcion }: { suscripcion: Suscripcion }) {
-  const queryClient = useQueryClient();
   const { plan_detalle: plan } = suscripcion;
-
-  const renovarMutation = useMutation({
-    mutationFn: () => suscripcionesService.renovar(suscripcion.id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['suscripcion-activa'] }),
-    onError: () => toast.error('Error al renovar la suscripcion'),
-  });
-
-  const toggleAutoRenovarMutation = useMutation({
-    mutationFn: () => suscripcionesService.toggleAutoRenovar(),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['suscripcion-activa'] }),
-    onError: () => toast.error('Error al cambiar la configuracion'),
-  });
 
   const diasTotales = plan.periodo === 'MENSUAL' ? 30
     : plan.periodo === 'TRIMESTRAL' ? 90
@@ -331,21 +336,10 @@ function TarjetaEstado({ suscripcion }: { suscripcion: Suscripcion }) {
                 : '—'}
             </p>
           </div>
-          <button
-            onClick={() => { if (!toggleAutoRenovarMutation.isPending) toggleAutoRenovarMutation.mutate(); }}
-            disabled={toggleAutoRenovarMutation.isPending}
-            className="bg-gray-50 hover:bg-gray-100 rounded-xl p-3 text-left transition-colors disabled:opacity-50 cursor-pointer w-full"
-          >
-            <p className="text-gray-500 text-xs">Auto-renovar</p>
-            <div className="flex items-center gap-2 mt-0.5">
-              {suscripcion.auto_renovar
-                ? <ToggleRight size={20} className="text-green-600 shrink-0" />
-                : <ToggleLeft size={20} className="text-gray-400 shrink-0" />}
-              <p className={`font-semibold ${suscripcion.auto_renovar ? 'text-green-600' : 'text-gray-500'}`}>
-                {toggleAutoRenovarMutation.isPending ? 'Guardando...' : suscripcion.auto_renovar ? 'Activado' : 'Desactivado'}
-              </p>
-            </div>
-          </button>
+          <div className="bg-gray-50 rounded-xl p-3 text-left">
+            <p className="text-gray-500 text-xs">Renovación</p>
+            <p className="font-semibold text-gray-700 mt-0.5">Requiere pago confirmado</p>
+          </div>
         </div>
 
         {porVencer && (
@@ -353,21 +347,11 @@ function TarjetaEstado({ suscripcion }: { suscripcion: Suscripcion }) {
             <AlertTriangle className="text-red-500 shrink-0" size={20} />
             <div>
               <p className="text-red-700 font-semibold text-sm">Suscripcion por vencer</p>
-              <p className="text-red-600 text-xs mt-0.5">Renueva ahora para no interrumpir el servicio.</p>
+              <p className="text-red-600 text-xs mt-0.5">El pago con tarjeta para planes estará disponible cuando se conecte la pasarela.</p>
             </div>
           </div>
         )}
 
-        {(suscripcion.estado === 'VENCIDA' || porVencer) && (
-          <button
-            onClick={async () => { if (await confirmDialog('Renovar suscripcion por otro periodo?')) renovarMutation.mutate(); }}
-            disabled={renovarMutation.isPending}
-            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-green-600 hover:bg-green-700 text-white rounded-xl font-semibold transition-colors disabled:opacity-50"
-          >
-            <RefreshCw size={16} />
-            {renovarMutation.isPending ? 'Renovando...' : 'Renovar Suscripcion'}
-          </button>
-        )}
       </div>
     </div>
   );
@@ -376,11 +360,11 @@ function TarjetaEstado({ suscripcion }: { suscripcion: Suscripcion }) {
 // --- Bloque de precio ---------------------------------------------------------
 function PricingBlock({
   cfg,
-  anual,
+  plan,
   dark = false,
 }: {
   cfg: PlanUIData;
-  anual: boolean;
+  plan: PlanSuscripcion;
   dark?: boolean;
 }) {
   if (cfg.esTrialGratuito) {
@@ -396,55 +380,20 @@ function PricingBlock({
     );
   }
 
-  const precio = anual ? cfg.precioAnual! : cfg.precioMensual!;
-  const precioMensualEquivalente = anual ? cfg.precioAnual! / 12 : cfg.precioMensual!;
-  const precioAnualSinDesc = cfg.precioMensual! * 12;
-  const descPct = cfg.precioAnual != null
-    ? Math.round((1 - cfg.precioAnual / precioAnualSinDesc) * 100)
-    : 0;
-  const ahorro = cfg.precioAnual != null ? precioAnualSinDesc - cfg.precioAnual : 0;
+  const precio = Number(plan.precio);
 
   return (
     <div className="mb-6">
-      {anual && descPct > 0 && (
-        <div className="flex items-center gap-2 mb-1.5">
-          <span className={`line-through text-sm ${dark ? 'text-white/40' : 'text-gray-400'}`}>
-            ${precioAnualSinDesc.toFixed(2)}/ano
-          </span>
-          <span className="bg-amber-400 text-amber-900 text-xs font-black px-2.5 py-0.5 rounded-full">
-            -{descPct}%
-          </span>
-        </div>
-      )}
-
       <div className="flex items-end gap-1.5">
         <span className={`text-5xl font-black leading-none ${dark ? 'text-white' : 'text-gray-900'}`}>
           ${precio.toFixed(2)}
         </span>
         <span className={`text-sm pb-1 ${dark ? 'text-white/60' : 'text-gray-400'}`}>
-          / {anual ? 'ano' : 'mes'}
+          / {periodoLabel[plan.periodo] ?? plan.periodo.toLowerCase()}
         </span>
       </div>
 
-      {anual && (
-        <p className={`text-xs mt-1.5 ${dark ? 'text-white/50' : 'text-gray-400'}`}>
-          ≈ ${precioMensualEquivalente.toFixed(2)} / mes &middot; Precio + IVA
-        </p>
-      )}
-      {!anual && (
-        <p className={`text-xs mt-0.5 ${dark ? 'text-white/40' : 'text-gray-400'}`}>Precio + IVA</p>
-      )}
-
-      {anual && descPct > 0 && (
-        <div className={`flex items-center gap-1.5 mt-3 px-3 py-2 rounded-xl text-xs font-semibold ${
-          dark
-            ? 'bg-white/10 border border-white/20 text-white/80'
-            : 'bg-green-50 border border-green-100 text-green-700'
-        }`}>
-          <TrendingUp size={12} className="shrink-0" />
-          Ahorra ${ahorro.toFixed(2)} al ano con el pago anual
-        </div>
-      )}
+      <p className={`text-xs mt-1.5 ${dark ? 'text-white/50' : 'text-gray-400'}`}>Precio de catálogo del plan; impuestos y total se confirmarán antes del cobro.</p>
     </div>
   );
 }
@@ -483,12 +432,10 @@ function FeatureList({ features, dark = false }: { features: PlanFeature[]; dark
 function PlanCard({
   plan,
   esPlanActual,
-  anual,
   onElegir,
 }: {
   plan: PlanSuscripcion;
   esPlanActual: boolean;
-  anual: boolean;
   onElegir: (plan: PlanSuscripcion) => void;
 }) {
   const cfg = PLAN_UI_DATA[plan.tipo] ?? PLAN_UI_DATA.BASICO;
@@ -514,7 +461,7 @@ function PlanCard({
           </span>
           <h3 className="text-2xl font-black text-gray-900 mb-1">{plan.nombre}</h3>
           <p className="text-gray-500 text-sm mb-5">{cfg.tagline}</p>
-          <PricingBlock cfg={cfg} anual={anual} />
+          <PricingBlock cfg={cfg} plan={plan} />
           <FeatureList features={cfg.features} />
           {esPlanActual ? (
             <div className="w-full text-center py-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 font-bold text-sm">
@@ -557,7 +504,7 @@ function PlanCard({
         </span>
         <h3 className="text-2xl font-black mb-1">{plan.nombre}</h3>
         <p className="text-white/70 text-sm mb-5">{cfg.tagline}</p>
-        <PricingBlock cfg={cfg} anual={anual} dark />
+        <PricingBlock cfg={cfg} plan={plan} dark />
         <FeatureList features={cfg.features} dark />
         {esPlanActual ? (
           <div className="w-full text-center py-3.5 rounded-2xl bg-white/20 border border-white/30 font-bold text-sm">
@@ -598,7 +545,7 @@ function PlanCard({
         </span>
         <h3 className="text-2xl font-black text-gray-900 mb-1">{plan.nombre}</h3>
         <p className="text-gray-500 text-sm mb-5">{cfg.tagline}</p>
-        <PricingBlock cfg={cfg} anual={anual} />
+        <PricingBlock cfg={cfg} plan={plan} />
         <FeatureList features={cfg.features} />
         {esPlanActual ? (
           <div className="w-full text-center py-3.5 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 font-bold text-sm">
@@ -719,6 +666,46 @@ export default function SuscripcionesPage() {
     .filter((p): p is PlanSuscripcion => p !== null);
 
   const [planAElegir, setPlanAElegir] = useState<PlanSuscripcion | null>(null);
+  const [pagoEnCurso, setPagoEnCurso] = useState<IntentoPagoPlanResponse | null>(null);
+  const [estadoPago, setEstadoPago] = useState('PENDIENTE');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const id = Number(params.get('id'));
+    const clientTransactionId = params.get('clientTransactionId');
+    if (!Number.isInteger(id) || !clientTransactionId) return;
+    void suscripcionesService.confirmarPayPhonePlan(id, clientTransactionId)
+      .then(() => {
+        toast.success('Pago confirmado y plan activado');
+        void queryClient.invalidateQueries({ queryKey: ['suscripcion-activa'] });
+        void queryClient.invalidateQueries({ queryKey: ['suscripcion-mis-pagos'] });
+      })
+      .catch(() => toast.error('No se pudo confirmar el pago. Contacta soporte con tu referencia.'))
+      .finally(() => window.history.replaceState({}, '', window.location.pathname));
+  }, [queryClient]);
+
+  useEffect(() => {
+    if (!pagoEnCurso || estadoPago !== 'PENDIENTE') return;
+    const timer = window.setInterval(async () => {
+      try {
+        const result = await suscripcionesService.getEstadoIntentoPagoPlan(pagoEnCurso.id);
+        setEstadoPago(result.estado);
+        if (result.estado === 'APROBADO') {
+          queryClient.invalidateQueries({ queryKey: ['suscripcion-activa'] });
+          queryClient.invalidateQueries({ queryKey: ['suscripcion-mis-pagos'] });
+          toast.success('Pago confirmado y plan activado');
+        }
+      } catch {
+        // La consulta se repetirá; el callback del proveedor es la fuente del estado.
+      }
+    }, 2500);
+    return () => window.clearInterval(timer);
+  }, [pagoEnCurso, estadoPago, queryClient]);
+
+  const { data: pagos = [], isError: errorPagos } = useQuery({
+    queryKey: ['suscripcion-mis-pagos'],
+    queryFn: suscripcionesService.getMisPagos,
+  });
 
   const cambiarPlanMutation = useMutation({
     mutationFn: (plan_id: number) => suscripcionesService.cambiarPlan(plan_id),
@@ -730,12 +717,60 @@ export default function SuscripcionesPage() {
     onError: () => toast.error('Error al cambiar el plan. Intenta nuevamente.'),
   });
 
+  const iniciarPagoMutation = useMutation({
+    mutationFn: ({ planId, proveedor }: { planId: number; proveedor: 'PAYPHONE' | 'PAGOPLUX' }) => suscripcionesService.crearIntentoPagoPlan(planId, proveedor),
+    onSuccess: async (intent) => {
+      setPagoEnCurso(intent);
+      setEstadoPago(intent.estado);
+      if (intent.proveedor === 'PAYPHONE' && intent.payphone) {
+        const script = document.createElement('script');
+        script.type = 'module';
+        script.src = 'https://cdn.payphonetodoesposible.com/box/v2.0/payphone-payment-box.js';
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = 'https://cdn.payphonetodoesposible.com/box/v2.0/payphone-payment-box.css';
+        document.head.appendChild(link);
+        script.onload = () => {
+          try { new window.PPaymentButtonBox!({ ...intent.payphone,
+            responseUrl: `${window.location.origin}${window.location.pathname}`,
+            cancellationUrl: `${window.location.origin}${window.location.pathname}`,
+          }).render('payphone-plan-box'); }
+          catch { toast.error('No se pudo abrir PayPhone.'); }
+        };
+        document.head.appendChild(script);
+        return;
+      }
+      if (!intent.pagoplux) return;
+      const sdk = await loadPagoPluxSdk(intent.pagoplux.environment);
+      sdk?.init({
+        PayboxRemail: intent.pagoplux.remail,
+        PayboxSendmail: useAuthStore.getState().user?.email || '',
+        PayboxRename: intent.pagoplux.rename,
+        PayboxSendname: useAuthStore.getState().user?.first_name || 'Cliente OF1',
+        PayboxBase0: '0.00',
+        PayboxBase12: intent.monto,
+        PayboxDescription: `Suscripción OF1 ${planAElegir?.nombre || ''} REF:${intent.id}`,
+        PayboxProduction: intent.pagoplux.environment === 'prod',
+        PayboxEnvironment: intent.pagoplux.environment,
+        PayboxLanguage: 'es',
+        PayboxPagoPlux: true,
+        PayboxDirection: 'Ecuador',
+        PayBoxClientPhone: '',
+        PayBoxClientIdentification: '',
+        PayboxExtras: intent.id,
+        onAuthorize: (response: { status?: string }) => {
+          if (response?.status === 'succeeded') toast.info('Pago recibido; esperando confirmación segura de PagoPlux.');
+        },
+      });
+      window.setTimeout(() => document.getElementById('pay')?.click(), 0);
+      toast.info('Completa el pago seguro de PagoPlux.');
+    },
+    onError: () => toast.error('No se pudo iniciar el pago. El plan actual continúa vigente.'),
+  });
+
   const planAElegirUI = planAElegir ? PLAN_UI_DATA[planAElegir.tipo] : null;
-  const precioConfirmacion = planAElegir
-    ? (anual
-        ? (planAElegirUI?.precioAnual ?? Number(planAElegir.precio))
-        : (planAElegirUI?.precioMensual ?? Number(planAElegir.precio)))
-    : 0;
+  const precioConfirmacion = planAElegir ? Number(planAElegir.precio) : 0;
+  const requierePago = precioConfirmacion > 0;
 
   return (
     <div className="p-6 space-y-8">
@@ -748,22 +783,26 @@ export default function SuscripcionesPage() {
               Cambiar al {planAElegir.nombre}?
             </h3>
             <p className="text-gray-500 text-sm mb-1">
-              Tu suscripcion actual se cancelara y comenzaras inmediatamente el nuevo plan.
+              {requierePago
+                ? 'Tu plan actual seguirá vigente. El nuevo plan se activará únicamente después de confirmar el cobro.'
+                : 'Confirma el cambio al plan gratuito.'}
             </p>
             <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 my-4">
               <p className="text-blue-900 font-black text-lg">
                 ${precioConfirmacion.toFixed(2)}
                 <span className="text-blue-600 font-semibold text-sm ml-1.5">
-                  / {anual ? 'ano' : 'mes'} + IVA
+                  / {periodoLabel[planAElegir.periodo] ?? planAElegir.periodo.toLowerCase()}
                 </span>
               </p>
-              {anual && planAElegirUI.precioMensual && (
-                <p className="text-blue-600 text-xs mt-1">
-                  ≈ ${(precioConfirmacion / 12).toFixed(2)} / mes equivalente
-                </p>
-              )}
+              <p className="text-blue-600 text-xs mt-1">Importe de catálogo. Los impuestos y el total se mostrarán antes del pago.</p>
               <p className="text-blue-500 text-xs mt-1">{planAElegirUI.tagline}</p>
             </div>
+            {requierePago && (
+              <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+                <p>El precio mostrado es el total final con IVA. Elige PayPhone o PagoPlux.</p>
+                {pagoEnCurso && <p className="mt-2 font-semibold" role="status">Estado del pago: {estadoPago.toLowerCase()}</p>}
+              </div>
+            )}
             <div className="flex gap-3">
               <button
                 onClick={() => setPlanAElegir(null)}
@@ -772,17 +811,25 @@ export default function SuscripcionesPage() {
               >
                 Cancelar
               </button>
-              <button
-                onClick={async () => {
-                  if (await confirmDialog(`Confirmar cambio al ${planAElegir.nombre}?`))
-                    cambiarPlanMutation.mutate(planAElegir.id);
-                }}
-                disabled={cambiarPlanMutation.isPending}
-                className="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black transition-colors disabled:opacity-50"
-              >
-                {cambiarPlanMutation.isPending ? 'Cambiando...' : 'Confirmar cambio'}
-              </button>
+              {!requierePago && (
+                <button
+                  onClick={() => cambiarPlanMutation.mutate(planAElegir.id)}
+                  disabled={cambiarPlanMutation.isPending}
+                  className="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black transition-colors disabled:opacity-50"
+                >
+                  {cambiarPlanMutation.isPending ? 'Cambiando...' : 'Confirmar cambio'}
+                </button>
+              )}
+              {requierePago && (
+                <div className="flex flex-1 gap-2">
+                  <button type="button" onClick={() => iniciarPagoMutation.mutate({planId: planAElegir.id, proveedor: 'PAYPHONE'})} disabled={iniciarPagoMutation.isPending} className="flex-1 rounded-xl bg-blue-600 py-3 font-black text-white disabled:opacity-50">PayPhone</button>
+                  <button type="button" onClick={() => iniciarPagoMutation.mutate({planId: planAElegir.id, proveedor: 'PAGOPLUX'})} disabled={iniciarPagoMutation.isPending} className="flex-1 rounded-xl bg-indigo-600 py-3 font-black text-white disabled:opacity-50">PagoPlux</button>
+                </div>
+              )}
             </div>
+            <div id="payphone-plan-box" className="mt-4" />
+            <button id="pay" type="button" className="hidden" aria-hidden="true">Abrir PagoPlux</button>
+            <div id="modalPaybox" />
           </div>
         </div>
       )}
@@ -832,6 +879,28 @@ export default function SuscripcionesPage() {
         )}
       </div>
 
+      <section className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
+        <h2 className="text-lg font-semibold text-gray-900">Historial de pagos</h2>
+        {errorPagos ? (
+          <p role="alert" className="mt-3 text-sm text-red-700">No se pudo cargar el historial de pagos.</p>
+        ) : pagos.length === 0 ? (
+          <p className="mt-3 text-sm text-gray-500">Aún no hay pagos registrados para esta empresa.</p>
+        ) : (
+          <div className="mt-4 overflow-x-auto">
+            <table className="min-w-[520px] w-full text-sm">
+              <thead><tr className="border-b text-left text-gray-500"><th className="py-2">Fecha</th><th>Concepto</th><th>Método</th><th>Estado</th><th className="text-right">Monto</th></tr></thead>
+              <tbody>{pagos.map((pago) => (
+                <tr key={pago.id} className="border-b border-gray-100">
+                  <td className="py-3">{new Date(pago.fecha_creacion).toLocaleDateString('es-EC')}</td>
+                  <td>{pago.tipo}</td><td>{pago.metodo}</td><td>{pago.estado}</td>
+                  <td className="text-right tabular-nums">${Number(pago.monto).toFixed(2)}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
       {/* Planes disponibles */}
       <section className="bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20 rounded-3xl p-8 border border-gray-100">
 
@@ -869,7 +938,6 @@ export default function SuscripcionesPage() {
               <PlanCard
                 key={plan.id}
                 plan={plan}
-                anual={anual}
                 esPlanActual={suscripcion?.plan === plan.id}
                 onElegir={setPlanAElegir}
               />

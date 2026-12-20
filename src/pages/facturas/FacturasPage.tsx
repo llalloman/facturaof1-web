@@ -1,4 +1,4 @@
-﻿import React, { useMemo, useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   FiCheckCircle,
@@ -46,7 +46,7 @@ const FacturasPage: React.FC = () => {
   const [modalMode, setModalMode] = useState<'create' | 'edit' | 'duplicate'>('create');
   const queryClient = useQueryClient();
 
-  const { data: facturas, isLoading } = useQuery({
+  const { data: facturas, isLoading, isError, refetch } = useQuery({
     queryKey: ['facturas'],
     queryFn: () => facturasService.getAll(),
     refetchInterval: (query) => {
@@ -169,12 +169,12 @@ const FacturasPage: React.FC = () => {
   const totalMontoAnuladas = sumFacturas(facturasArray.filter((f) => f.estado === 'ANULADO'));
   const totalFiltrado = sumFacturas(filteredFacturas);
 
-  const statusTabs = useMemo<Array<{ value: EstadoFactura | ''; label: string; count: number }>>(() => [
+  const statusTabs: Array<{ value: EstadoFactura | ''; label: string; count: number }> = [
     { value: '', label: 'Todos', count: facturasArray.length },
     { value: 'AUTORIZADO' as EstadoFactura, label: 'Autorizado', count: totalAutorizadas },
     { value: 'BORRADOR' as EstadoFactura, label: 'Borrador', count: totalBorradores },
     { value: 'ANULADO' as EstadoFactura, label: 'Anulado', count: totalAnuladas },
-  ], [facturasArray.length, totalAutorizadas, totalBorradores, totalAnuladas]);
+  ];
 
   const handleEdit = (factura: Factura) => {
     setSelectedFactura(factura);
@@ -378,12 +378,20 @@ const FacturasPage: React.FC = () => {
           </button>
         </header>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-4">
-          <MetricCard title="Total facturas" value={totalFacturas} amount={formatMoney(totalMonto)} icon={<FiFileText />} tone="blue" />
-          <MetricCard title="Autorizadas" value={totalAutorizadas} amount={formatMoney(totalMontoAutorizadas)} icon={<FiCheckCircle />} tone="emerald" />
-          <MetricCard title="Borradores" value={totalBorradores} amount={formatMoney(totalMontoBorradores)} icon={<FiFileText />} tone="amber" />
-          <MetricCard title="Anuladas" value={totalAnuladas} amount={formatMoney(totalMontoAnuladas)} icon={<FiXCircle />} tone="red" />
-        </div>
+        {isError && (
+          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800">
+            No se pudieron cargar las facturas. Los totales pueden estar desactualizados.
+            <button type="button" onClick={() => void refetch()} className="ml-3 font-bold underline">Reintentar</button>
+          </div>
+        )}
+        {!isError && !isLoading && (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-4">
+            <MetricCard title="Total facturas" value={totalFacturas} amount={formatMoney(totalMonto)} icon={<FiFileText />} tone="blue" />
+            <MetricCard title="Autorizadas" value={totalAutorizadas} amount={formatMoney(totalMontoAutorizadas)} icon={<FiCheckCircle />} tone="emerald" />
+            <MetricCard title="Borradores" value={totalBorradores} amount={formatMoney(totalMontoBorradores)} icon={<FiFileText />} tone="amber" />
+            <MetricCard title="Anuladas" value={totalAnuladas} amount={formatMoney(totalMontoAnuladas)} icon={<FiXCircle />} tone="red" />
+          </div>
+        )}
 
         <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -470,6 +478,8 @@ const FacturasPage: React.FC = () => {
             <div className="flex items-center justify-center py-16">
               <div className="h-10 w-10 animate-spin rounded-full border-b-2 border-blue-700" />
             </div>
+          ) : isError ? (
+            <div className="px-6 py-12 text-center text-sm text-slate-600">Vuelve a intentar para consultar las facturas.</div>
           ) : (
             <>
             <div className="hidden overflow-x-auto md:block">

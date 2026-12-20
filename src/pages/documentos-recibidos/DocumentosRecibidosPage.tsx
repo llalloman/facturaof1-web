@@ -158,6 +158,8 @@ export default function DocumentosRecibidosPage() {
 
   const canConvert = (doc: DocumentoRecibidoSRI) => (
     !doc.cuenta_por_pagar &&
+    doc.estado_sri !== 'NO_AUTORIZADO' &&
+    doc.estado_interno !== 'REQUIERE_REVISION' &&
     ['01', '03', '05'].includes(doc.tipo_comprobante)
   );
 
@@ -190,7 +192,7 @@ export default function DocumentosRecibidosPage() {
         <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-3xl font-black tracking-tight text-slate-950">Bandeja Tributaria</h1>
-            <p className="mt-1 text-sm text-slate-500">Documentos recibidos SRI · XML, ZIP, compras y cuentas por pagar</p>
+            <p className="mt-1 text-sm text-slate-500">Comprobantes recibidos · XML, ZIP, compras y cuentas por pagar</p>
           </div>
           <div className="flex flex-col gap-2 sm:items-end">
             <label className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 text-sm font-black text-white shadow-lg shadow-blue-900/15 transition hover:bg-blue-800">
@@ -211,6 +213,17 @@ export default function DocumentosRecibidosPage() {
             )}
           </div>
         </header>
+
+        <section className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-950" aria-label="Cómo importar comprobantes recibidos">
+          <p className="font-black">Importar comprobantes recibidos</p>
+          <p className="mt-1 leading-6">
+            Ingresa a SRI en Línea con tu cuenta y abre Facturación Electrónica → Comprobantes electrónicos recibidos; descarga los XML o solicítalos al emisor. Luego selecciona los XML o un ZIP aquí.
+            El estado de autorización mostrado proviene del archivo importado; esta bandeja aún no consulta al SRI en tiempo real.
+          </p>
+          <a href="https://www.sri.gob.ec/" target="_blank" rel="noreferrer" className="mt-2 inline-block font-bold text-blue-700 underline underline-offset-2">
+            Abrir SRI en Línea
+          </a>
+        </section>
 
         {selectedFiles.length > 0 && (
           <section className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
@@ -337,7 +350,7 @@ export default function DocumentosRecibidosPage() {
                       <th className="w-[10%] px-4 py-4 text-left">Fecha</th>
                       <th className="w-[10%] px-4 py-4 text-right">Total</th>
                       <th className="w-[14%] px-4 py-4 text-center">Estado</th>
-                      <th className="w-[8%] px-4 py-4 text-center">SRI</th>
+                      <th className="w-[8%] px-4 py-4 text-center" title="Estado declarado en el XML importado; no es consulta en vivo al SRI">XML</th>
                       <th className="w-[16%] px-4 py-4 text-right">Acciones</th>
                     </tr>
                   </thead>
@@ -375,7 +388,7 @@ export default function DocumentosRecibidosPage() {
                         </td>
                         <td className="px-4 py-4 text-sm font-medium text-slate-500">{formatFechaLocal(doc.fecha_emision)}</td>
                         <td className="px-4 py-4 text-right text-sm font-black text-slate-950">{formatMoney(doc.total)}</td>
-                        <td className="px-4 py-4 text-center">
+                        <td className="px-4 py-4 text-center" title="Estado declarado en el XML importado; no es consulta en vivo al SRI">
                           <div className="flex flex-col items-center gap-1">
                             <span className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-black ${getEstadoColor(doc.estado_interno)}`}>
                               <span className="h-1.5 w-1.5 rounded-full bg-current" />
@@ -572,7 +585,7 @@ function DocumentoDetalleModal({
             <Info label="RUC emisor" value={doc.ruc_emisor || '-'} />
             <Info label="RUC receptor" value={doc.ruc_receptor || '-'} />
             <Info label="Fecha emisión" value={formatFechaLocal(doc.fecha_emision)} />
-            <Info label="Estado SRI" value={doc.estado_sri_display || doc.estado_sri} />
+            <Info label="Estado en XML" value={doc.estado_sri_display || doc.estado_sri} />
             <Info label="Subtotal IVA" value={formatMoney(doc.subtotal_iva)} />
             <Info label="IVA" value={formatMoney(doc.iva)} />
             <Info label="Subtotal 0%" value={formatMoney(doc.subtotal_0)} />

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  FileBarChart2, Download, AlertCircle, Calendar, CheckCircle2,
+  FileBarChart2, AlertCircle, Calendar, CheckCircle2,
   Clock, XCircle, Calculator, Send, ChevronRight,
 } from 'lucide-react';
 import { declaracionesService } from '../../services/declaracionesService';
@@ -62,20 +62,20 @@ const StatusBadge: React.FC<{ estado: string }> = ({ estado }) => {
 const DeclaracionesPage: React.FC = () => {
   const qc = useQueryClient();
   const currentDate = new Date();
-  const [anio, setAnio] = useState(currentDate.getFullYear());
-  const [mes, setMes] = useState(currentDate.getMonth() || 12);
+  const ultimoPeriodo = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1);
+  const [anio, setAnio] = useState(ultimoPeriodo.getFullYear());
+  const [mes, setMes] = useState(ultimoPeriodo.getMonth() + 1);
   const [activeTab, setActiveTab] = useState<'calendario' | '104' | '103'>('calendario');
-  const [loadingAts, setLoadingAts] = useState(false);
   const [presentarId, setPresentarId] = useState<number | null>(null);
   const [nroFormulario, setNroFormulario] = useState('');
 
   // ── Queries ────────────────────────────────────────────────────────────
-  const { data: calendario, isLoading: loadingCal } = useQuery({
+  const { data: calendario, isLoading: loadingCal, isError: errorCal, refetch: refetchCal } = useQuery({
     queryKey: ['calendario', anio],
     queryFn: () => declaracionesService.getCalendario(anio),
   });
 
-  const { data: declaraciones } = useQuery({
+  const { data: declaraciones, isError: errorDeclaraciones, refetch: refetchDeclaraciones } = useQuery({
     queryKey: ['declaraciones', anio],
     queryFn: () => declaracionesService.listar(anio),
   });
@@ -118,24 +118,12 @@ const DeclaracionesPage: React.FC = () => {
   });
 
   // ── Handlers ───────────────────────────────────────────────────────────
-  const handleAts = async () => {
-    setLoadingAts(true);
-    try {
-      await declaracionesService.downloadAts(anio, mes);
-      toast.success('ATS descargado correctamente');
-    } catch {
-      toast.error('Error al generar el ATS');
-    } finally {
-      setLoadingAts(false);
-    }
-  };
-
   const handleCalcular = (tipo: string) => {
     calcularMut.mutate({ tipo, anio, mes });
   };
 
   const periodoLabel = mes > 0 ? `${MESES[mes]} ${anio}` : '—';
-  const aniosDisponibles = Array.from({ length: 5 }, (_, i) => currentDate.getFullYear() - i);
+  const aniosDisponibles = Array.from({ length: 6 }, (_, i) => currentDate.getFullYear() - i);
 
   // Group calendar by month
   const calByMes: Record<number, Obligacion[]> = {};
@@ -144,7 +132,7 @@ const DeclaracionesPage: React.FC = () => {
   });
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <div className="flex items-center gap-3">
@@ -155,7 +143,7 @@ const DeclaracionesPage: React.FC = () => {
             <h1 className="text-2xl font-bold bg-gradient-to-r from-indigo-700 to-purple-700 bg-clip-text text-transparent">
               Declaraciones SRI
             </h1>
-            <p className="text-sm text-gray-500">Calendario, Form. 104 (IVA), 103 (Retenciones) y ATS</p>
+            <p className="text-sm text-gray-500">Agenda referencial y cálculos preliminares de IVA y retenciones</p>
           </div>
         </div>
 
@@ -182,26 +170,32 @@ const DeclaracionesPage: React.FC = () => {
         </div>
       </div>
 
-      {/* ATS download banner */}
-      <div className="bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-200 rounded-xl p-4 mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+      <div role="status" className="mb-4 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-950">
+        <p className="font-semibold">Verifica las obligaciones de esta empresa en su RUC y en el SRI</p>
+        <p className="mt-1 text-blue-900">
+          Esta agenda supone períodos mensuales para los formularios 104 y 103; puede no corresponder al régimen y a las obligaciones de tu empresa. Los importes son cálculos preliminares y no acreditan presentación ni pago.
+        </p>
+      </div>
+
+      <div role="status" className="mb-6 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="font-semibold text-indigo-800 text-sm">Anexo Transaccional Simplificado (ATS)</p>
-          <p className="text-xs text-indigo-600 mt-0.5">
-            Descarga el XML del período <span className="font-semibold">{periodoLabel}</span> para subir al SRI
+          <p className="text-sm font-semibold text-amber-950">ATS: generación en revisión</p>
+          <p className="mt-1 text-xs text-amber-900">
+            El archivo anterior no cumplía el formato oficial. Para {periodoLabel}, usa el programa ATS del SRI hasta completar la validación.
           </p>
         </div>
-        <button
-          onClick={handleAts}
-          disabled={loadingAts}
-          className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition shadow-sm disabled:opacity-50 whitespace-nowrap"
+        <a
+          href="https://www.sri.gob.ec/web/intersri/formularios-e-instructivos1"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="whitespace-nowrap rounded-lg border border-amber-400 px-4 py-2 text-center text-sm font-semibold text-amber-950 hover:bg-amber-100"
         >
-          <Download className="h-4 w-4" />
-          {loadingAts ? 'Generando...' : 'Descargar ATS XML'}
-        </button>
+          Abrir recursos ATS del SRI
+        </a>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-gray-100 rounded-xl p-1 mb-6 w-fit">
+      <div className="flex gap-1 bg-gray-100 rounded-xl p-1 mb-6 max-w-full overflow-x-auto">
         {([
           { key: 'calendario', label: 'Calendario', icon: <Calendar className="h-3.5 w-3.5" /> },
           { key: '104', label: 'Form. 104 — IVA' },
@@ -210,7 +204,7 @@ const DeclaracionesPage: React.FC = () => {
           <button
             key={t.key}
             onClick={() => setActiveTab(t.key as typeof activeTab)}
-            className={`flex items-center gap-1.5 px-5 py-1.5 rounded-lg text-sm font-medium transition ${
+            className={`flex shrink-0 items-center gap-1.5 px-5 py-1.5 rounded-lg text-sm font-medium transition ${
               activeTab === t.key ? 'bg-white shadow text-gray-900' : 'text-gray-500 hover:text-gray-700'
             }`}
           >
@@ -223,12 +217,24 @@ const DeclaracionesPage: React.FC = () => {
       {/* ── CALENDARIO ── */}
       {activeTab === 'calendario' && (
         <div className="space-y-4">
+          {errorDeclaraciones && (
+            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+              No se pudieron cargar las declaraciones guardadas.
+              <button type="button" onClick={() => void refetchDeclaraciones()} className="ml-3 font-semibold underline">Reintentar</button>
+            </div>
+          )}
           {loadingCal ? (
             <div className="flex justify-center py-16">
               <div className="animate-spin h-8 w-8 border-4 border-indigo-500 border-t-transparent rounded-full" />
             </div>
+          ) : errorCal ? (
+            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-5 text-sm text-red-800">
+              No se pudo cargar el calendario tributario.
+              <button type="button" onClick={() => void refetchCal()} className="ml-3 font-semibold underline">Reintentar</button>
+            </div>
           ) : (
             <>
+              <p className="text-xs text-gray-600">Proyección mensual sin validar contra el perfil tributario de la empresa.</p>
               {/* Summary cards */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-2">
                 {(() => {
@@ -239,15 +245,15 @@ const DeclaracionesPage: React.FC = () => {
                   return (
                     <>
                       <div className="bg-white rounded-xl border-l-4 border-amber-400 p-4 shadow-sm">
-                        <p className="text-xs text-gray-500 uppercase tracking-wide">Pendientes</p>
+                        <p className="text-xs text-gray-500 uppercase tracking-wide">Períodos proyectados pendientes</p>
                         <p className="text-2xl font-bold text-amber-600">{pend}</p>
                       </div>
                       <div className="bg-white rounded-xl border-l-4 border-green-400 p-4 shadow-sm">
-                        <p className="text-xs text-gray-500 uppercase tracking-wide">Presentadas</p>
+                        <p className="text-xs text-gray-500 uppercase tracking-wide">Registros presentados</p>
                         <p className="text-2xl font-bold text-green-600">{pres}</p>
                       </div>
                       <div className="bg-white rounded-xl border-l-4 border-red-400 p-4 shadow-sm">
-                        <p className="text-xs text-gray-500 uppercase tracking-wide">Vencidas</p>
+                        <p className="text-xs text-gray-500 uppercase tracking-wide">Períodos proyectados vencidos</p>
                         <p className="text-2xl font-bold text-red-600">{venc}</p>
                       </div>
                     </>
@@ -261,7 +267,7 @@ const DeclaracionesPage: React.FC = () => {
                   <div key={mesNum} className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
                     <div className="bg-gray-50 border-b border-gray-100 px-4 py-2.5 flex justify-between items-center">
                       <h4 className="font-semibold text-sm text-gray-800">{MESES[Number(mesNum)]}</h4>
-                      <span className="text-xs text-gray-400">Vence: {fmtDate(obls[0]?.fecha_limite)}</span>
+                      <span className="text-xs text-gray-500">Fecha referencial: {fmtDate(obls[0]?.fecha_limite)}</span>
                     </div>
                     <div className="divide-y divide-gray-50">
                       {obls.map((o) => (
@@ -293,11 +299,11 @@ const DeclaracionesPage: React.FC = () => {
 
               {/* Saved declarations table */}
               {declaraciones && declaraciones.length > 0 && (
-                <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mt-6">
+                <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto mt-6">
                   <div className="bg-gray-50 border-b border-gray-100 px-6 py-3">
                     <h3 className="font-bold text-gray-800 text-sm">Declaraciones guardadas — {anio}</h3>
                   </div>
-                  <table className="w-full text-sm">
+                  <table className="w-full min-w-[700px] text-sm">
                     <thead>
                       <tr className="border-b border-gray-100 text-xs text-gray-400 uppercase tracking-wide">
                         <th className="py-2 px-4 text-left">Período</th>
@@ -345,14 +351,14 @@ const DeclaracionesPage: React.FC = () => {
       {activeTab === '104' && (
         <div>
           {/* Action bar */}
-          <div className="flex items-center gap-3 mb-4">
+          <div className="flex flex-wrap items-center gap-3 mb-4">
             <button
               onClick={() => handleCalcular('104')}
               disabled={calcularMut.isPending}
               className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition shadow-sm disabled:opacity-50"
             >
               <Calculator className="h-4 w-4" />
-              {calcularMut.isPending ? 'Calculando...' : 'Calcular y Guardar'}
+              {calcularMut.isPending ? 'Calculando...' : 'Guardar cálculo preliminar'}
             </button>
             {data104?.fecha_limite && (
               <span className="text-xs text-gray-500">
@@ -361,7 +367,13 @@ const DeclaracionesPage: React.FC = () => {
             )}
           </div>
 
-          <div className="grid lg:grid-cols-2 gap-6">
+          {data104?.nota && (
+            <div role="note" className="mb-4 flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <p>{data104.nota}</p>
+            </div>
+          )}
+          <div className="grid lg:grid-cols-2 items-start gap-6">
             {loading104 ? (
               <div className="col-span-2 flex justify-center py-16">
                 <div className="animate-spin h-8 w-8 border-4 border-indigo-500 border-t-transparent rounded-full" />
@@ -422,22 +434,16 @@ const DeclaracionesPage: React.FC = () => {
                       <tbody>
                         <Row label="IVA ventas neto" value={fmtCurrency(data104.liquidacion.iva_ventas_neto)} />
                         <Row label="Crédito tributario (IVA compras)" value={`- ${fmtCurrency(data104.liquidacion.credito_tributario)}`} negative />
-                        <Row label="Ret. IVA emitidas" value={`- ${fmtCurrency(data104.retenciones_iva_emitidas.valor_retenido)}`} negative />
+                        <Row label="Retenciones de IVA emitidas (informativo)" value={fmtCurrency(data104.retenciones_iva_emitidas.valor_retenido)} />
                         <Row label="IVA causado" value={fmtCurrency(data104.liquidacion.iva_causado)} bold />
                         {Number(data104.liquidacion.credito_tributario_favor) > 0 && (
                           <Row label="Crédito tributario a favor" value={fmtCurrency(data104.liquidacion.credito_tributario_favor)} highlight />
                         )}
-                        <Row label="IVA A PAGAR" value={fmtCurrency(data104.liquidacion.iva_a_pagar)} bold highlight />
+                        <Row label="IVA calculado (estimado)" value={fmtCurrency(data104.liquidacion.iva_a_pagar)} bold highlight />
                       </tbody>
                     </table>
                   </div>
 
-                  {data104.nota && (
-                    <div className="flex gap-2 bg-yellow-50 border border-yellow-200 rounded-xl p-3">
-                      <AlertCircle className="h-4 w-4 text-yellow-600 flex-shrink-0 mt-0.5" />
-                      <p className="text-xs text-yellow-700">{data104.nota}</p>
-                    </div>
-                  )}
                 </div>
               </>
             ) : null}
@@ -449,14 +455,14 @@ const DeclaracionesPage: React.FC = () => {
       {activeTab === '103' && (
         <div>
           {/* Action bar */}
-          <div className="flex items-center gap-3 mb-4">
+          <div className="flex flex-wrap items-center gap-3 mb-4">
             <button
               onClick={() => handleCalcular('103')}
               disabled={calcularMut.isPending}
               className="flex items-center gap-2 bg-orange-600 hover:bg-orange-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition shadow-sm disabled:opacity-50"
             >
               <Calculator className="h-4 w-4" />
-              {calcularMut.isPending ? 'Calculando...' : 'Calcular y Guardar'}
+              {calcularMut.isPending ? 'Calculando...' : 'Guardar cálculo preliminar'}
             </button>
             {data103?.fecha_limite && (
               <span className="text-xs text-gray-500">

@@ -5,13 +5,14 @@ import type { Bodega } from '../../types';
 import { FiPlus, FiEdit2, FiTrash2 } from 'react-icons/fi';
 import BodegaModal from './BodegaModal';
 import { confirmDialog } from '../../store/confirmStore';
+import { toast } from '../../store/toastStore';
 
 const BodegasTab: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedBodega, setSelectedBodega] = useState<Bodega | null>(null);
   const queryClient = useQueryClient();
 
-  const { data: bodegas, isLoading } = useQuery({
+  const { data: bodegas, isLoading, isError, refetch } = useQuery({
     queryKey: ['bodegas'],
     queryFn: bodegasService.getAll,
   });
@@ -20,7 +21,9 @@ const BodegasTab: React.FC = () => {
     mutationFn: bodegasService.delete,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['bodegas'] });
+      toast.success('Bodega eliminada');
     },
+    onError: () => toast.error('No se pudo eliminar la bodega'),
   });
 
   const bodegasArray = Array.isArray(bodegas) ? bodegas : [];
@@ -54,6 +57,11 @@ const BodegasTab: React.FC = () => {
         <div className="text-center py-8">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto"></div>
         </div>
+      ) : isError ? (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-5 text-sm text-red-800">
+          No se pudieron cargar las bodegas.
+          <button type="button" onClick={() => void refetch()} className="ml-3 font-semibold underline">Reintentar</button>
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {bodegasArray.map((bodega) => (
@@ -64,17 +72,14 @@ const BodegasTab: React.FC = () => {
                   <p className="text-sm text-gray-600">Código: {bodega.codigo}</p>
                 </div>
                 <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                  bodega.activo ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                  bodega.activa ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
                 }`}>
-                  {bodega.activo ? 'Activa' : 'Inactiva'}
+                  {bodega.activa ? 'Activa' : 'Inactiva'}
                 </span>
               </div>
               <div className="space-y-2 mb-4">
                 {bodega.direccion && (
                   <p className="text-sm text-gray-700">📍 {bodega.direccion}</p>
-                )}
-                {bodega.responsable && (
-                  <p className="text-sm text-gray-700">👤 {bodega.responsable}</p>
                 )}
               </div>
               <div className="flex gap-2">
@@ -96,7 +101,7 @@ const BodegasTab: React.FC = () => {
         </div>
       )}
 
-      {bodegasArray.length === 0 && !isLoading && (
+      {bodegasArray.length === 0 && !isLoading && !isError && (
         <div className="text-center py-8 text-gray-500">
           No hay bodegas registradas
         </div>

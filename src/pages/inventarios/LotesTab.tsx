@@ -40,12 +40,12 @@ const LotesTab: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [diasAlerta, setDiasAlerta] = useState(30);
 
-  const { data: lotes = [], isLoading } = useQuery({
+  const { data: lotes = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['inventarios-lotes'],
     queryFn: () => inventariosService.getLotes({ activo: true }),
   });
 
-  const { data: alertas = [] } = useQuery({
+  const { data: alertas = [], isError: alertasError } = useQuery({
     queryKey: ['inventarios-alertas-caducidad', diasAlerta],
     queryFn: () => inventariosService.getAlertasCaducidad(diasAlerta),
   });
@@ -88,12 +88,18 @@ const LotesTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {(isError || alertasError) && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          No se pudieron cargar todos los datos de lotes y caducidad.
+          <button type="button" onClick={() => void refetch()} className="ml-3 font-semibold underline">Reintentar</button>
+        </div>
+      )}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <div className="bg-white p-6 rounded-xl shadow-lg border-l-4 border-blue-500">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-gray-600 text-sm">Total lotes</p>
-              <p className="text-3xl font-bold text-gray-800">{resumen.total}</p>
+              <p className="text-3xl font-bold text-gray-800">{isError ? '—' : resumen.total}</p>
             </div>
             <FiPackage className="text-4xl text-blue-500" />
           </div>
@@ -102,7 +108,7 @@ const LotesTab: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-gray-600 text-sm">Vigentes</p>
-              <p className="text-3xl font-bold text-gray-800">{resumen.vigentes}</p>
+              <p className="text-3xl font-bold text-gray-800">{isError || alertasError ? '—' : resumen.vigentes}</p>
             </div>
             <FiCheckCircle className="text-4xl text-green-500" />
           </div>
@@ -111,7 +117,7 @@ const LotesTab: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-gray-600 text-sm">Por vencer (&lt;= {diasAlerta} días)</p>
-              <p className="text-3xl font-bold text-gray-800">{resumen.porVencer}</p>
+              <p className="text-3xl font-bold text-gray-800">{alertasError ? '—' : resumen.porVencer}</p>
             </div>
             <FiCalendar className="text-4xl text-amber-500" />
           </div>
@@ -120,7 +126,7 @@ const LotesTab: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-gray-600 text-sm">Vencidos</p>
-              <p className="text-3xl font-bold text-gray-800">{resumen.vencidos}</p>
+              <p className="text-3xl font-bold text-gray-800">{isError ? '—' : resumen.vencidos}</p>
             </div>
             <FiAlertTriangle className="text-4xl text-red-500" />
           </div>
@@ -157,6 +163,8 @@ const LotesTab: React.FC = () => {
           <div className="text-center py-8">
             <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-sky-600 mx-auto"></div>
           </div>
+        ) : isError ? (
+          <div className="py-8 text-center text-sm text-gray-600">Vuelve a intentar para consultar los lotes.</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">

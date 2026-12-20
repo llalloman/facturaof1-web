@@ -6,12 +6,13 @@ import MovimientoModal from './MovimientoModal';
 
 const MovimientosTab: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const { data: movimientos, isLoading } = useQuery({
-    queryKey: ['movimientos-inventario'],
-    queryFn: inventariosService.getMovimientos,
+  const [page, setPage] = useState(1);
+  const { data: movimientos, isLoading, isError, refetch } = useQuery({
+    queryKey: ['movimientos-inventario', page],
+    queryFn: () => inventariosService.getMovimientosPage(page),
   });
 
-  const movimientosArray = Array.isArray(movimientos) ? movimientos : [];
+  const movimientosArray = movimientos?.results ?? [];
 
   const getTipoIcon = (tipo: string) => {
     switch (tipo) {
@@ -55,6 +56,11 @@ const MovimientosTab: React.FC = () => {
       {isLoading ? (
         <div className="text-center py-8">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+        </div>
+      ) : isError ? (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-5 text-sm text-red-800">
+          No se pudieron cargar los movimientos.
+          <button type="button" onClick={() => void refetch()} className="ml-3 font-semibold underline">Reintentar</button>
         </div>
       ) : (
         <div className="overflow-x-auto">
@@ -102,6 +108,15 @@ const MovimientosTab: React.FC = () => {
           {movimientosArray.length === 0 && (
             <div className="text-center py-8 text-gray-500">
               No hay movimientos registrados
+            </div>
+          )}
+          {(movimientos?.count ?? 0) > 0 && (
+            <div className="flex items-center justify-between gap-3 border-t border-gray-100 px-4 py-3 text-sm text-gray-600">
+              <span>Página {page} · {movimientos?.count} movimientos</span>
+              <div className="flex gap-2">
+                <button type="button" disabled={!movimientos?.previous} onClick={() => setPage((value) => value - 1)} className="rounded-lg border px-3 py-1.5 disabled:opacity-40">Anterior</button>
+                <button type="button" disabled={!movimientos?.next} onClick={() => setPage((value) => value + 1)} className="rounded-lg border px-3 py-1.5 disabled:opacity-40">Siguiente</button>
+              </div>
             </div>
           )}
         </div>

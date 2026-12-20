@@ -3,8 +3,15 @@ import type { Bodega } from '../types';
 
 export const bodegasService = {
   getAll: async () => {
-    const { data } = await apiClient.get('/inventarios/bodegas/');
-    return Array.isArray(data) ? data : (data.results ?? []) as Bodega[];
+    const bodegas: Bodega[] = [];
+    let page = 1;
+    while (true) {
+      const { data } = await apiClient.get('/inventarios/bodegas/', { params: { page } });
+      if (Array.isArray(data)) return data as Bodega[];
+      bodegas.push(...((data.results ?? []) as Bodega[]));
+      if (!data.next) return bodegas;
+      page += 1;
+    }
   },
 
   getById: async (id: number) => {

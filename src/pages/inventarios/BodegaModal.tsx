@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { bodegasService } from '../../services/bodegasService';
 import type { Bodega } from '../../types';
 import { FiX } from 'react-icons/fi';
+import { toast } from '../../store/toastStore';
 
 interface BodegaModalProps {
   bodega: Bodega | null;
@@ -28,8 +29,10 @@ const BodegaModal: React.FC<BodegaModalProps> = ({ bodega, onClose }) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['bodegas'] });
+      toast.success(bodega ? 'Bodega actualizada' : 'Bodega creada');
       onClose();
     },
+    onError: () => toast.error('No se pudo guardar la bodega'),
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -45,7 +48,9 @@ const BodegaModal: React.FC<BodegaModalProps> = ({ bodega, onClose }) => {
             {bodega ? 'Editar Bodega' : 'Nueva Bodega'}
           </h2>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Cerrar formulario de bodega"
             className="text-white hover:bg-white hover:bg-opacity-20 rounded-full p-2 transition-colors"
           >
             <FiX size={24} />
@@ -60,6 +65,7 @@ const BodegaModal: React.FC<BodegaModalProps> = ({ bodega, onClose }) => {
               </label>
               <input
                 type="text"
+                aria-label="Nombre de la bodega"
                 value={formData.nombre}
                 onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
@@ -73,6 +79,7 @@ const BodegaModal: React.FC<BodegaModalProps> = ({ bodega, onClose }) => {
               </label>
               <input
                 type="text"
+                aria-label="Código de la bodega"
                 value={formData.codigo}
                 onChange={(e) => setFormData({ ...formData, codigo: e.target.value })}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
@@ -87,6 +94,7 @@ const BodegaModal: React.FC<BodegaModalProps> = ({ bodega, onClose }) => {
             </label>
             <input
               type="text"
+              aria-label="Dirección de la bodega"
               value={formData.direccion}
               onChange={(e) => setFormData({ ...formData, direccion: e.target.value })}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
