@@ -49,8 +49,8 @@ const PLANS: Plan[] = [
   {
     id: 'basico',
     name: 'Básico',
-    precioMensual: 12.99,
-    precioAnual: 129.99,
+    precioMensual: null,
+    precioAnual: null,
     moneda: 'USD',
     descripcion: 'Ideal para emprendedores y negocios que están empezando.',
     ctaLabel: 'Continuar con Básico',
@@ -70,8 +70,8 @@ const PLANS: Plan[] = [
     name: 'Profesional',
     badge: 'Más popular',
     badgeColor: 'bg-amber-400 text-amber-900',
-    precioMensual: 24.99,
-    precioAnual: 249.99,
+    precioMensual: null,
+    precioAnual: null,
     moneda: 'USD',
     descripcion: 'La opción favorita de tiendas y negocios en crecimiento.',
     ctaLabel: 'Elegir Profesional',
@@ -91,8 +91,8 @@ const PLANS: Plan[] = [
   {
     id: 'empresarial',
     name: 'Empresarial',
-    precioMensual: 49.99,
-    precioAnual: 499.99,
+    precioMensual: null,
+    precioAnual: null,
     moneda: 'USD',
     descripcion: 'Para empresas con múltiples usuarios y mayores volúmenes.',
     ctaLabel: 'Elegir Empresarial',
@@ -168,18 +168,18 @@ function PlanCard({ plan, anual }: { plan: Plan; anual: boolean }) {
             <div>
               <div className="flex items-end gap-1.5">
                 <span className={`text-4xl font-black ${plan.featured ? 'text-white' : 'text-slate-900'}`}>
-                  ${precio?.toFixed(2)}
+                  {precio == null ? 'Consulta precio' : `$${precio.toFixed(2)}`}
                 </span>
-                <span className={`text-sm pb-1.5 ${plan.featured ? 'text-blue-200' : 'text-slate-400'}`}>
+                {precio != null && <span className={`text-sm pb-1.5 ${plan.featured ? 'text-blue-200' : 'text-slate-400'}`}>
                   /{anual ? 'año' : 'mes'}
-                </span>
+                </span>}
               </div>
               {anual && ahorro && (
                 <div className="mt-1 text-xs font-semibold text-emerald-400">
                   Ahorras ${ahorro} con pago anual
                 </div>
               )}
-              {!anual && (
+              {!anual && plan.precioAnual != null && (
                 <div className={`text-xs mt-1 ${plan.featured ? 'text-blue-300/70' : 'text-slate-400'}`}>
                   o ${plan.precioAnual}/año
                 </div>
@@ -246,7 +246,7 @@ export default function PricingSection() {
     staleTime: 1000 * 60 * 10,
   });
 
-  // Sobrescribe precios con los del API; si el API no responde, usa los hardcodeados
+  // El catálogo del API es la única fuente de importes públicos.
   const precios = extractPrecios(apiPlanes);
   const plans = PLANS.map((p) => {
     const tipo = p.id.toUpperCase();

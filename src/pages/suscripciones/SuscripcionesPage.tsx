@@ -43,7 +43,7 @@ function loadPagoPluxSdk(environment: 'sandbox' | 'prod'): Promise<PagoPluxWindo
 }
 
 // =============================================================================
-// PLAN_UI_DATA — Fuente de verdad para contenido comercial y precios visuales.
+// PLAN_UI_DATA — Contenido comercial; los precios se leen del plan del API.
 // Actualiza este objeto para cambiar precios, textos y beneficios sin tocar
 // la logica de la pagina.
 // =============================================================================
@@ -122,8 +122,8 @@ export const PLAN_UI_DATA: Record<string, PlanUIData> = {
   BASICO: {
     tagline: 'Ideal para emprendedores y autonomos',
     shortDescription: 'Factura electronicamente y lleva tu inventario sin complicaciones.',
-    precioMensual: 12.99,
-    precioAnual: 129.99,
+    precioMensual: null,
+    precioAnual: null,
     moneda: 'USD',
     featured: false,
     features: [
@@ -148,8 +148,8 @@ export const PLAN_UI_DATA: Record<string, PlanUIData> = {
   PROFESIONAL: {
     tagline: 'El favorito de las PyMEs ecuatorianas',
     shortDescription: 'Facturacion, POS e inventario avanzado para negocios en crecimiento.',
-    precioMensual: 24.99,
-    precioAnual: 249.99,
+    precioMensual: null,
+    precioAnual: null,
     moneda: 'USD',
     featured: true,
     badgeLabel: 'Mas Popular',
@@ -175,8 +175,8 @@ export const PLAN_UI_DATA: Record<string, PlanUIData> = {
   EMPRESARIAL: {
     tagline: 'Para empresas con operaciones exigentes',
     shortDescription: 'Potencia maxima con API, multi-empresa y soporte dedicado.',
-    precioMensual: 49.99,
-    precioAnual: 499.99,
+    precioMensual: null,
+    precioAnual: null,
     moneda: 'USD',
     featured: false,
     features: [
@@ -201,8 +201,8 @@ export const PLAN_UI_DATA: Record<string, PlanUIData> = {
   ILIMITADO: {
     tagline: 'Sin restricciones de ningun tipo',
     shortDescription: 'El plan mas completo de la plataforma, con todas las funciones.',
-    precioMensual: 89.99,
-    precioAnual: 899.99,
+    precioMensual: null,
+    precioAnual: null,
     moneda: 'USD',
     featured: false,
     features: [
