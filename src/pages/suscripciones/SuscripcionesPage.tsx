@@ -680,6 +680,7 @@ export default function SuscripcionesPage() {
   const [planAElegir, setPlanAElegir] = useState<PlanSuscripcion | null>(null);
   const [pagoEnCurso, setPagoEnCurso] = useState<IntentoPagoPlanResponse | null>(null);
   const [estadoPago, setEstadoPago] = useState('PENDIENTE');
+  const [pagoPluxReady, setPagoPluxReady] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -732,6 +733,7 @@ export default function SuscripcionesPage() {
   const iniciarPagoMutation = useMutation({
     mutationFn: ({ planId, proveedor }: { planId: number; proveedor: 'PAYPHONE' | 'PAGOPLUX' }) => suscripcionesService.crearIntentoPagoPlan(planId, proveedor),
     onSuccess: async (intent) => {
+      setPagoPluxReady(false);
       setPagoEnCurso(intent);
       setEstadoPago(intent.estado);
       if (intent.proveedor === 'PAYPHONE' && intent.payphone) {
@@ -777,9 +779,11 @@ export default function SuscripcionesPage() {
         });
         const payButton = document.getElementById('pay');
         if (!payButton) throw new Error('No se encontró el botón de PagoPlux.');
+        setPagoPluxReady(true);
         window.setTimeout(() => payButton.click(), 0);
         toast.info('Completa el pago seguro de PagoPlux.');
       } catch {
+        setPagoPluxReady(false);
         toast.error('No se pudo abrir PagoPlux. Intenta nuevamente.');
       }
     },
@@ -812,12 +816,12 @@ export default function SuscripcionesPage() {
                   / {periodoLabel[planAElegir.periodo] ?? planAElegir.periodo.toLowerCase()}
                 </span>
               </p>
-              <p className="text-blue-600 text-xs mt-1">Importe de catálogo. Los impuestos y el total se mostrarán antes del pago.</p>
+              <p className="text-blue-600 text-xs mt-1">Total final con IVA incluido.</p>
               <p className="text-blue-500 text-xs mt-1">{planAElegirUI.tagline}</p>
             </div>
             {requierePago && (
               <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
-                <p>El precio mostrado es el total final con IVA. Elige PayPhone o PagoPlux.</p>
+                <p>Elige cómo pagar con tarjeta: PayPhone o PagoPlux.</p>
                 {pagoEnCurso && <p className="mt-2 font-semibold" role="status">Estado del pago: {estadoPago.toLowerCase()}</p>}
               </div>
             )}
@@ -840,13 +844,13 @@ export default function SuscripcionesPage() {
               )}
               {requierePago && (
                 <div className="flex flex-1 gap-2">
-                  <button type="button" onClick={() => iniciarPagoMutation.mutate({planId: planAElegir.id, proveedor: 'PAYPHONE'})} disabled={iniciarPagoMutation.isPending} className="flex-1 rounded-xl bg-blue-600 py-3 font-black text-white disabled:opacity-50">PayPhone</button>
-                  <button type="button" onClick={() => iniciarPagoMutation.mutate({planId: planAElegir.id, proveedor: 'PAGOPLUX'})} disabled={iniciarPagoMutation.isPending} className="flex-1 rounded-xl bg-indigo-600 py-3 font-black text-white disabled:opacity-50">PagoPlux</button>
+                  <button type="button" onClick={() => iniciarPagoMutation.mutate({planId: planAElegir.id, proveedor: 'PAYPHONE'})} disabled={iniciarPagoMutation.isPending} className="flex-1 rounded-xl bg-blue-600 py-3 font-black text-white disabled:opacity-50">Pagar con PayPhone</button>
+                  <button type="button" onClick={() => iniciarPagoMutation.mutate({planId: planAElegir.id, proveedor: 'PAGOPLUX'})} disabled={iniciarPagoMutation.isPending} className="flex-1 rounded-xl bg-indigo-600 py-3 font-black text-white disabled:opacity-50">Pagar con PagoPlux</button>
                 </div>
               )}
             </div>
             <div id="payphone-plan-box" className="mt-4" />
-            <button id="pay" type="button" className="hidden" aria-hidden="true">Abrir PagoPlux</button>
+            <button id="pay" type="button" className={pagoPluxReady ? 'mt-4 w-full rounded-xl bg-indigo-600 px-4 py-3 font-bold text-white shadow-sm hover:bg-indigo-700' : 'hidden'} aria-hidden={!pagoPluxReady}>Continuar al pago con PagoPlux</button>
             <div id="modalPaybox" />
           </div>
         </div>
